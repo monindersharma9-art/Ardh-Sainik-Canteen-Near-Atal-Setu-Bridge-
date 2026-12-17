@@ -51,7 +51,6 @@
   </div>
 
   <div class="container">
-    <!-- CUSTOMER VIEW ONLY FOR NORMAL VISITORS -->
     <div id="customer" class="section active">
       <div class="grid" id="product-list"></div>
 
@@ -71,7 +70,6 @@
       </div>
     </div>
 
-    <!-- ADMIN VIEW (#admin) -->
     <div id="admin" class="section">
       <div class="card">
         <h3>Add New Item</h3>
@@ -84,7 +82,6 @@
       <button class="btn btn-dark" onclick="openRole('customer')">Back to Customer View</button>
     </div>
 
-    <!-- RIDER VIEW (#rider) -->
     <div id="rider" class="section">
       <h3>Delivery Orders</h3>
       <div id="rider-orders"></div>
@@ -98,12 +95,11 @@
   </div>
 
   <script>
-    // APNA WHATSAPP NUMBER YAHAN DAALEIN (91 ke saath, bina + ya space ke)
     const WHATSAPP_NUMBER = "919149858108";
     const ADMIN_PIN = "1234";
     const RIDER_PIN = "5678";
 
-    let products = JSON.parse(localStorage.getItem('asc_products')) || [
+    let products = JSON.parse(localStorage.getItem("asc_products")) || [
       { id: 1, name: "Sugar (1kg)", price: 45 },
       { id: 2, name: "Mustard Oil (1L)", price: 145 },
       { id: 3, name: "Basmati Rice (1kg)", price: 95 },
@@ -111,126 +107,204 @@
     ];
 
     let cart = [];
-    let orders = JSON.parse(localStorage.getItem('asc_orders')) || [];
+    let orders = JSON.parse(localStorage.getItem("asc_orders")) || [];
 
     function formatWaNumber(phone) {
-      const digits = String(phone || '').replace(/\D/g, '');
-      if (digits.length === 10) return '91' + digits;
+      const digits = String(phone || "").replace(/\D/g, "");
+      if (digits.length === 10) return "91" + digits;
       return digits;
     }
 
     function buildBillUrl(order) {
       const waNum = formatWaNumber(order.customerPhone);
       const billMsg = encodeURIComponent(
-        `Namaste ${order.customerName},\n` +
-        `Aapka Ardh Sainik Canteen ka order confirm ho gaya hai.\n\n` +
-        `Items: ${order.items}\n` +
-        `Total Bill: ₹${order.total}\n` +
-        `Address: ${order.customerAddress}\n` +
-        `Order #${String(order.id).slice(-4)}\n\n` +
-        `Dhanyawad!`
+        "Namaste " + order.customerName + ",\n" +
+        "Aapka Ardh Sainik Canteen ka order confirm ho gaya hai.\n\n" +
+        "Items: " + order.items + "\n" +
+        "Total Bill: ₹" + order.total + "\n" +
+        "Address: " + order.customerAddress + "\n" +
+        "Order #" + String(order.id).slice(-4) + "\n\n" +
+        "Dhanyawad!"
       );
-      return `https://wa.me/${waNum}?text=${billMsg}`;
+      return "https://wa.me/" + waNum + "?text=" + billMsg;
     }
 
     function openRole(roleId) {
-      if (roleId === 'admin') {
+      if (roleId === "admin") {
         const pin = prompt("Admin PIN enter karein:");
         if (pin !== ADMIN_PIN) {
           alert("Galat Admin PIN!");
           location.hash = "";
-          applyRole('customer');
+          applyRole("customer");
           return;
         }
         location.hash = "#admin";
-        applyRole('admin');
-      } else if (roleId === 'rider') {
+        applyRole("admin");
+      } else if (roleId === "rider") {
         const pin = prompt("Rider PIN enter karein:");
         if (pin !== RIDER_PIN) {
           alert("Galat Rider PIN!");
           location.hash = "";
-          applyRole('customer');
+          applyRole("customer");
           return;
         }
         location.hash = "#rider";
-        applyRole('rider');
+        applyRole("rider");
       } else {
         location.hash = "";
-        applyRole('customer');
+        applyRole("customer");
       }
     }
 
     function applyRole(roleId) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      const target = document.getElementById(roleId) ? roleId : 'customer';
-      document.getElementById(target).classList.add('active');
+      document.querySelectorAll(".section").forEach(function(s) {
+        s.classList.remove("active");
+      });
+      const target = document.getElementById(roleId) ? roleId : "customer";
+      document.getElementById(target).classList.add("active");
 
-      const isStaff = target === 'admin' || target === 'rider';
-      document.getElementById('staff-bar').style.display = isStaff ? 'flex' : 'none';
-      document.getElementById('role-label').innerText = target === 'admin' ? 'Admin' : 'Rider';
-      document.getElementById('cart-bar').style.display = target === 'customer' ? 'flex' : 'none';
+      const isStaff = target === "admin" || target === "rider";
+      document.getElementById("staff-bar").style.display = isStaff ? "flex" : "none";
+      document.getElementById("role-label").innerText = target === "admin" ? "Admin" : "Rider";
+      document.getElementById("cart-bar").style.display = target === "customer" ? "flex" : "none";
 
       if (isStaff) renderOrders();
     }
 
     function scrollToDetails() {
-      document.getElementById('cust-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById("cust-name").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function renderProducts() {
-      const list = document.getElementById('product-list');
-      list.innerHTML = products.map(p => `
-        <div class="card">
-          <h3>${p.name}</h3>
-          <div class="price">₹${p.price}</div>
-          <button class="btn" onclick="addToCart(${p.id})">+ Add</button>
-        </div>
-      `).join('');
+      const list = document.getElementById("product-list");
+      list.innerHTML = products.map(function(p) {
+        return (
+          '<div class="card">' +
+            '<h3>' + p.name + '</h3>' +
+            '<div class="price">₹' + p.price + '</div>' +
+            '<button class="btn" onclick="addToCart(' + p.id + ')">+ Add</button>' +
+          '</div>'
+        );
+      }).join("");
     }
 
     function addToCart(id) {
-      const item = products.find(p => p.id === id);
-      cart.push(item);
-      updateCart();
+      const item = products.find(function(p) { return p.id === id; });
+      if (item) {
+        cart.push(item);
+        updateCart();
+      }
     }
 
     function updateCart() {
-      const total = cart.reduce((sum, i) => sum + Number(i.price), 0);
-      document.getElementById('cart-info').innerText = `Cart: ${cart.length} items | ₹${total}`;
+      const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
+      document.getElementById("cart-info").innerText = "Cart: " + cart.length + " items | ₹" + total;
     }
 
     function checkout() {
       if (cart.length === 0) return alert("Pehle cart mein item add karein!");
-      const name = document.getElementById('cust-name').value.trim();
-      const phone = document.getElementById('cust-phone').value.trim();
-      const address = document.getElementById('cust-address').value.trim();
+      const name = document.getElementById("cust-name").value.trim();
+      const phone = document.getElementById("cust-phone").value.trim();
+      const address = document.getElementById("cust-address").value.trim();
 
       if (!name || !phone) return alert("Customer ka naam aur mobile number zaroor bharein!");
 
-      const total = cart.reduce((sum, i) => sum + Number(i.price), 0);
-      const summary = cart.map(i => `- ${i.name} (₹${i.price})`).join('\n');
-      const timeStr = new Date().toLocaleString('en-IN');
+      const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
+      const summary = cart.map(function(i) { return "- " + i.name + " (₹" + i.price + ")"; }).join("\n");
+      const timeStr = new Date().toLocaleString("en-IN");
 
       const newOrder = {
         id: Date.now(),
         customerName: name,
         customerPhone: phone,
         customerAddress: address || "Not provided",
-        items: cart.map(i => i.name).join(', '),
+        items: cart.map(function(i) { return i.name; }).join(", "),
         total: total,
         time: timeStr,
-        status: 'Pending'
+        status: "Pending"
       };
 
       orders.unshift(newOrder);
-      localStorage.setItem('asc_orders', JSON.stringify(orders));
+      localStorage.setItem("asc_orders", JSON.stringify(orders));
 
       const msg = encodeURIComponent(
-        `Hello Ardh Sainik Canteen,\n` +
-        `Customer: ${name}\n` +
-        `Phone: ${phone}\n` +
-        `Address: ${address || "Not provided"}\n\n` +
-        `Order Items:\n${summary}\n\n` +
+        "Hello Ardh Sainik Canteen,\n" +
+        "Customer: " + name + "\n" +
+        "Phone: " + phone + "\n" +
+        "Address: " + (address || "Not provided") + "\n\n" +
+        "Order Items:\n" + summary + "\n\n" +
+        "Total: ₹" + total
+      );
+      window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + msg, "_blank");
+
+      document.getElementById("success-text").innerHTML =
+        "<strong>Order #" + String(newOrder.id).slice(-4) + " Placed!</strong><br>" +
+        "Total Amount: <strong>₹" + total + "</strong> (" + name + ")";
+      document.getElementById("customer-bill-link").href = buildBillUrl(newOrder);
+      document.getElementById("order-success").style.display = "block";
+
+      cart = [];
+      updateCart();
+      document.getElementById("cust-name").value = "";
+      document.getElementById("cust-phone").value = "";
+      document.getElementById("cust-address").value = "";
+    }
+
+    function addProduct() {
+      const name = document.getElementById("item-name").value.trim();
+      const price = document.getElementById("item-price").value.trim();
+      if (!name || !price) return alert("Name aur Price dono bharein!");
+      products.push({ id: Date.now(), name: name, price: Number(price) });
+      localStorage.setItem("asc_products", JSON.stringify(products));
+      document.getElementById("item-name").value = "";
+      document.getElementById("item-price").value = "";
+      renderProducts();
+      alert("Item add ho gaya!");
+    }
+
+    function markDelivered(id) {
+      const order = orders.find(function(o) { return o.id === id; });
+      if (order) order.status = "Delivered";
+      localStorage.setItem("asc_orders", JSON.stringify(orders));
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const html = orders.length === 0
+        ? "<p>Abhi koi order nahi hai.</p>"
+        : orders.map(function(o) {
+            return (
+              '<div class="order-card">' +
+                '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
+                '<div class="meta">' +
+                  '<b>Customer:</b> ' + (o.customerName || "N/A") + '<br>' +
+                  '<b>Phone:</b> ' + (o.customerPhone || "N/A") + '<br>' +
+                  '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
+                  '<b>Items:</b> ' + o.items + '<br>' +
+                  '<b>Total:</b> ₹' + o.total + '<br>' +
+                  '<b>Time:</b> ' + (o.time || "") +
+                '</div>' +
+                '<div class="btn-row">' +
+                  (o.customerPhone ? '<a class="btn-call" href="tel:' + o.customerPhone + '">Call Customer</a>' : "") +
+                  (o.customerPhone ? '<a class="btn-wa" href="' + buildBillUrl(o) + '" target="_blank">Send Bill on WhatsApp</a>' : "") +
+                '</div>' +
+                (o.status === "Pending" ? '<button class="btn btn-dark" onclick="markDelivered(' + o.id + ')">Mark Delivered</button>' : "") +
+              '</div>'
+            );
+          }).join("");
+
+      document.getElementById("admin-orders").innerHTML = html;
+      document.getElementById("rider-orders").innerHTML = html;
+    }
+
+    renderProducts();
+    if (location.hash === "#admin") openRole("admin");
+    else if (location.hash === "#rider") openRole("rider");
+    else applyRole("customer");
+  </script>
+</body>
+</html>
+ +
         `Total: ₹${total}`
       );
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank');
