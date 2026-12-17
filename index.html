@@ -31,7 +31,7 @@
     .mrp-line { font-size: 12px; color: #6b7280; margin-bottom: 2px; }
     .mrp-strike { text-decoration: line-through; }
     .price { color: #14532d; font-weight: bold; margin-bottom: 4px; font-size: 15px; }
-    .save-tag { font-size: 12px; color: #0f766e; font-weight: bold; margin-bottom: 8px; }
+    .save-tag { font-size: 12px; color: #0f766e; font-weight: bold; margin-bottom: 8px; line-height: 1.35; }
     .btn { width: 100%; padding: 9px; border: none; border-radius: 6px; background: #16a34a; color: #fff; font-weight: bold; cursor: pointer; }
     .btn-dark { background: #1f2937; margin-top: 8px; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -65,9 +65,7 @@
   </div>
 
   <div class="container">
-    <!-- CUSTOMER VIEW -->
     <div id="customer" class="section active">
-      <!-- SHOP PANEL -->
       <div id="cust-shop" class="cust-panel active">
         <div class="grid" id="product-list"></div>
 
@@ -87,14 +85,12 @@
         </div>
       </div>
 
-      <!-- CUSTOMER ORDERS PANEL -->
       <div id="cust-orders" class="cust-panel">
         <h3>My Orders</h3>
         <div id="customer-orders-list"></div>
       </div>
     </div>
 
-    <!-- ADMIN VIEW (#admin) -->
     <div id="admin" class="section">
       <div class="card">
         <h3>Add New Item</h3>
@@ -108,7 +104,6 @@
       <button class="btn btn-dark" onclick="openRole('customer')">Back to Customer View</button>
     </div>
 
-    <!-- RIDER VIEW (#rider) -->
     <div id="rider" class="section">
       <h3>Delivery Orders</h3>
       <div id="rider-orders"></div>
@@ -126,7 +121,7 @@
     const ADMIN_PIN = "1234";
     const RIDER_PIN = "5678";
 
-    let products = JSON.parse(localStorage.getItem("asc_products_v2")) || [
+    let products = JSON.parse(localStorage.getItem("asc_products_v3")) || [
       { id: 1, name: "Sugar (1kg)", mrp: 52, price: 45 },
       { id: 2, name: "Mustard Oil (1L)", mrp: 165, price: 145 },
       { id: 3, name: "Basmati Rice (1kg)", mrp: 115, price: 95 },
@@ -134,8 +129,16 @@
     ];
 
     let cart = [];
-    let orders = JSON.parse(localStorage.getItem("asc_orders_v2")) || [];
+    let orders = JSON.parse(localStorage.getItem("asc_orders_v3")) || [];
     let activeCustomerPanel = "shop";
+
+    function getDiscountInfo(mrpVal, priceVal) {
+      const m = Math.max(0, Number(mrpVal || priceVal));
+      const p = Math.max(0, Number(priceVal));
+      const saved = Math.max(0, m - p);
+      const pct = m > 0 ? Math.round((saved / m) * 100) : 0;
+      return { mrp: m, price: p, saved: saved, pct: pct };
+    }
 
     function formatWaNumber(phone) {
       const digits = String(phone || "").replace(/\D/g, "");
@@ -145,14 +148,14 @@
 
     function buildBillUrl(order) {
       const waNum = formatWaNumber(order.customerPhone);
-      const saved = Math.max(0, Number(order.totalMrp || order.total) - Number(order.total));
+      const info = getDiscountInfo(order.totalMrp, order.total);
       const billMsg = encodeURIComponent(
         "Namaste " + order.customerName + ",\n" +
         "Aapka Ardh Sainik Canteen ka order confirm ho gaya hai.\n\n" +
         "Items: " + order.items + "\n" +
-        "MRP Total: ₹" + (order.totalMrp || order.total) + "\n" +
-        "Canteen Off / Aapki Bachat: ₹" + saved + "\n" +
-        "Total Bill: ₹" + order.total + "\n" +
+        "MRP Total: ₹" + info.mrp + "\n" +
+        "You Save: ₹" + info.saved + " (" + info.pct + "% less)\n" +
+        "Canteen Total: ₹" + info.price + "\n" +
         "Address: " + order.customerAddress + "\n" +
         "Order #" + String(order.id).slice(-4) + "\n\n" +
         "Dhanyawad!"
@@ -226,15 +229,13 @@
     function renderProducts() {
       const list = document.getElementById("product-list");
       list.innerHTML = products.map(function(p) {
-        const mrpVal = Number(p.mrp || p.price);
-        const priceVal = Number(p.price);
-        const offVal = Math.max(0, mrpVal - priceVal);
+        const info = getDiscountInfo(p.mrp, p.price);
         return (
           '<div class="card">' +
             '<h3>' + p.name + '</h3>' +
-            '<div class="mrp-line">MRP: <span class="mrp-strike">₹' + mrpVal + '</span></div>' +
-            '<div class="price">Canteen: ₹' + priceVal + '</div>' +
-            '<div class="save-tag">Off / Save: ₹' + offVal + '</div>' +
+            '<div class="mrp-line">MRP: <span class="mrp-strike">₹' + info.mrp + '</span></div>' +
+            '<div class="price">Canteen Price: ₹' + info.price + '</div>' +
+            '<div class="save-tag">You Save ₹' + info.saved + ' (' + info.pct + '% less)</div>' +
             '<button class="btn" onclick="addToCart(' + p.id + ')">+ Add</button>' +
           '</div>'
         );
@@ -252,8 +253,9 @@
     function updateCart() {
       const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
       const totalMrp = cart.reduce(function(sum, i) { return sum + Number(i.mrp || i.price); }, 0);
-      const saved = Math.max(0, totalMrp - total);
-      document.getElementById("cart-info").innerText = "Cart: " + cart.length + " | ₹" + total + " (Save ₹" + saved + ")";
+      const info = getDiscountInfo(totalMrp, total);
+      document.getElementById("cart-info").innerText =
+        "Cart: " + cart.length + " | ₹" + info.price + " (Save ₹" + info.saved + " / " + info.pct + "% less)";
     }
 
     function checkout() {
@@ -266,11 +268,10 @@
 
       const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
       const totalMrp = cart.reduce(function(sum, i) { return sum + Number(i.mrp || i.price); }, 0);
-      const saved = Math.max(0, totalMrp - total);
+      const info = getDiscountInfo(totalMrp, total);
       const summary = cart.map(function(i) {
-        const m = Number(i.mrp || i.price);
-        const p = Number(i.price);
-        return "- " + i.name + ": MRP ₹" + m + " -> Canteen ₹" + p;
+        const itemInfo = getDiscountInfo(i.mrp, i.price);
+        return "- " + i.name + ": MRP ₹" + itemInfo.mrp + " -> Canteen ₹" + itemInfo.price + " (Save ₹" + itemInfo.saved + " / " + itemInfo.pct + "% less)";
       }).join("\n");
       const timeStr = new Date().toLocaleString("en-IN");
 
@@ -280,15 +281,16 @@
         customerPhone: phone,
         customerAddress: address || "Not provided",
         items: cart.map(function(i) { return i.name; }).join(", "),
-        totalMrp: totalMrp,
-        total: total,
-        saved: saved,
+        totalMrp: info.mrp,
+        total: info.price,
+        saved: info.saved,
+        pct: info.pct,
         time: timeStr,
         status: "Pending"
       };
 
       orders.unshift(newOrder);
-      localStorage.setItem("asc_orders_v2", JSON.stringify(orders));
+      localStorage.setItem("asc_orders_v3", JSON.stringify(orders));
 
       const msg = encodeURIComponent(
         "Hello Ardh Sainik Canteen,\n" +
@@ -296,16 +298,16 @@
         "Phone: " + phone + "\n" +
         "Address: " + (address || "Not provided") + "\n\n" +
         "Order Items:\n" + summary + "\n\n" +
-        "Total MRP: ₹" + totalMrp + "\n" +
-        "Canteen Off / Aapki Bachat: ₹" + saved + "\n" +
-        "Total Payable: ₹" + total
+        "MRP Total: ₹" + info.mrp + "\n" +
+        "You Save: ₹" + info.saved + " (" + info.pct + "% less)\n" +
+        "Canteen Total: ₹" + info.price
       );
       window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + msg, "_blank");
 
       document.getElementById("success-text").innerHTML =
         "<strong>Order #" + String(newOrder.id).slice(-4) + " Placed!</strong><br>" +
-        "MRP Total: ₹" + totalMrp + " | Canteen Off / Bachat: <strong>₹" + saved + "</strong><br>" +
-        "Total Payable: <strong>₹" + total + "</strong> (" + name + ")";
+        "MRP Total: ₹" + info.mrp + " | You Save: <strong>₹" + info.saved + " (" + info.pct + "% less)</strong><br>" +
+        "Canteen Total: <strong>₹" + info.price + "</strong> (" + name + ")";
       document.getElementById("customer-bill-link").href = buildBillUrl(newOrder);
       document.getElementById("order-success").style.display = "block";
 
@@ -324,7 +326,7 @@
       const priceNum = Number(price);
       const mrpNum = mrp ? Number(mrp) : priceNum;
       products.push({ id: Date.now(), name: name, mrp: mrpNum, price: priceNum });
-      localStorage.setItem("asc_products_v2", JSON.stringify(products));
+      localStorage.setItem("asc_products_v3", JSON.stringify(products));
       document.getElementById("item-name").value = "";
       document.getElementById("item-mrp").value = "";
       document.getElementById("item-price").value = "";
@@ -335,7 +337,7 @@
     function markDelivered(id) {
       const order = orders.find(function(o) { return o.id === id; });
       if (order) order.status = "Delivered";
-      localStorage.setItem("asc_orders_v2", JSON.stringify(orders));
+      localStorage.setItem("asc_orders_v3", JSON.stringify(orders));
       renderOrders();
     }
 
@@ -343,8 +345,7 @@
       const html = orders.length === 0
         ? "<p>Abhi koi order nahi laga hai.</p>"
         : orders.map(function(o) {
-            const mrpTotal = Number(o.totalMrp || o.total);
-            const saved = Math.max(0, mrpTotal - Number(o.total));
+            const info = getDiscountInfo(o.totalMrp, o.total);
             return (
               '<div class="order-card">' +
                 '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
@@ -352,9 +353,9 @@
                   '<b>Name:</b> ' + (o.customerName || "N/A") + '<br>' +
                   '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
                   '<b>Items:</b> ' + o.items + '<br>' +
-                  '<b>MRP Total:</b> ₹' + mrpTotal + '<br>' +
-                  '<b>Canteen Off / Bachat:</b> ₹' + saved + '<br>' +
-                  '<b>Total Bill:</b> ₹' + o.total + '<br>' +
+                  '<b>MRP Total:</b> ₹' + info.mrp + '<br>' +
+                  '<b>You Save:</b> ₹' + info.saved + ' (' + info.pct + '% less)<br>' +
+                  '<b>Canteen Total:</b> ₹' + info.price + '<br>' +
                   '<b>Time:</b> ' + (o.time || "") +
                 '</div>' +
                 '<div class="btn-row">' +
@@ -371,8 +372,7 @@
       const html = orders.length === 0
         ? "<p>Abhi koi order nahi hai.</p>"
         : orders.map(function(o) {
-            const mrpTotal = Number(o.totalMrp || o.total);
-            const saved = Math.max(0, mrpTotal - Number(o.total));
+            const info = getDiscountInfo(o.totalMrp, o.total);
             return (
               '<div class="order-card">' +
                 '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
@@ -381,9 +381,9 @@
                   '<b>Phone:</b> ' + (o.customerPhone || "N/A") + '<br>' +
                   '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
                   '<b>Items:</b> ' + o.items + '<br>' +
-                  '<b>MRP Total:</b> ₹' + mrpTotal + '<br>' +
-                  '<b>Canteen Off / Saved:</b> ₹' + saved + '<br>' +
-                  '<b>Total:</b> ₹' + o.total + '<br>' +
+                  '<b>MRP Total:</b> ₹' + info.mrp + '<br>' +
+                  '<b>You Save:</b> ₹' + info.saved + ' (' + info.pct + '% less)<br>' +
+                  '<b>Canteen Total:</b> ₹' + info.price + '<br>' +
                   '<b>Time:</b> ' + (o.time || "") +
                 '</div>' +
                 '<div class="btn-row">' +
