@@ -3,13 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#14532d" />
+  <link rel="manifest" href="manifest.json" />
   <title>Ardh Sainik Canteen - Near Atal Setu Bridge</title>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
     body { margin: 0; background: #f3f4f6; color: #1f2937; padding-bottom: 85px; }
-    header { background: #14532d; color: #fff; padding: 16px; text-align: center; }
-    header h1 { margin: 0; font-size: 20px; }
-    header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
+    header { background: #14532d; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+    .shop-logo { width: 46px; height: 46px; border-radius: 12px; background: #facc15; color: #14532d; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; flex-shrink: 0; border: 2px solid #ffffff; }
+    .header-text { text-align: left; }
+    header h1 { margin: 0; font-size: 19px; }
+    header p { margin: 3px 0 0; font-size: 12px; opacity: 0.92; }
 
     .customer-subtabs { display: flex; background: #ffffff; border-bottom: 1px solid #d1d5db; position: sticky; top: 0; z-index: 9; }
     .subtab-btn { flex: 1; padding: 11px; border: none; background: none; font-weight: bold; color: #4b5563; cursor: pointer; font-size: 14px; }
@@ -45,13 +49,22 @@
     .order-card { background: #fff; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #16a34a; }
     .meta { font-size: 13px; color: #374151; line-height: 1.5; margin-top: 6px; }
     .success-box { display: none; background: #dcfce7; border: 1px solid #16a34a; padding: 12px; border-radius: 8px; margin-top: 12px; }
+
+    .scanner-box { margin-top: 16px; background: #ffffff; border: 2px solid #14532d; border-radius: 10px; padding: 14px; text-align: center; }
+    .scanner-box h3 { margin: 0 0 4px; color: #14532d; font-size: 16px; }
+    .scanner-box p { margin: 0 0 10px; font-size: 13px; color: #374151; }
+    .qr-img { width: 220px; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #d1d5db; display: block; margin: 0 auto 10px; }
+    .qr-pay-amount { font-size: 15px; font-weight: bold; color: #14532d; background: #f0fdf4; padding: 8px 12px; border-radius: 6px; display: inline-block; }
   </style>
 </head>
 <body>
 
   <header>
-    <h1>Ardh Sainik Canteen</h1>
-    <p>Near Atal Setu Bridge • Daily Needs &amp; Grocery</p>
+    <div class="shop-logo" aria-hidden="true">ASC</div>
+    <div class="header-text">
+      <h1>Ardh Sainik Canteen</h1>
+      <p>Near Atal Setu Bridge • Daily Needs &amp; Grocery</p>
+    </div>
   </header>
 
   <div class="staff-bar" id="staff-bar">
@@ -83,6 +96,17 @@
             </div>
           </div>
         </div>
+
+        <!-- SBI PAYMENT SCANNER CARD -->
+        <div class="scanner-box" id="sbi-scanner-box">
+          <h3>SBI Payment Scanner</h3>
+          <p>Scan karke order ki payment SBI scanner par bhejein</p>
+          <img id="sbi-qr-img" class="qr-img" src="sbi-qr.jpg" alt="SBI Payment Scanner QR" onerror="this.style.display='none'; document.getElementById('qr-missing-note').style.display='block';" />
+          <div id="qr-missing-note" style="display:none; font-size:12px; color:#b91c1c; margin-bottom:8px;">
+            GitHub repo mein <b>sbi-qr.jpg</b> upload karein taki SBI scanner image yahan dikhe.
+          </div>
+          <div class="qr-pay-amount" id="qr-amount-text">Payable Grand Total: ₹0</div>
+        </div>
       </div>
 
       <div id="cust-orders" class="cust-panel">
@@ -112,12 +136,13 @@
   </div>
 
   <div class="cart-bar" id="cart-bar">
-    <span id="cart-info">Grand Total: ₹0 | Saving: ₹0 (0% less)</span>
+    <span id="cart-info">Items: 0 | Grand Total: ₹0 | Saving: ₹0 (0% less)</span>
     <button onclick="scrollToDetails()">Checkout</button>
   </div>
 
   <script>
     const WHATSAPP_NUMBER = "919149858108";
+    const SBI_QR_IMAGE = "sbi-qr.jpg";
     const ADMIN_PIN = "1234";
     const RIDER_PIN = "5678";
 
@@ -131,6 +156,8 @@
     let cart = [];
     let orders = JSON.parse(localStorage.getItem("asc_orders_v4")) || [];
     let activeCustomerPanel = "shop";
+
+    document.getElementById("sbi-qr-img").src = SBI_QR_IMAGE;
 
     function getDiscountInfo(mrpVal, priceVal) {
       const m = Math.max(0, Number(mrpVal || priceVal));
@@ -157,5 +184,261 @@
         "CSP Total: ₹" + info.price + "\n" +
         "Saving: ₹" + info.saved + " (" + info.pct + "% less)\n" +
         "Grand Total: ₹" + info.price + "\n" +
+        "Payment: SBI Scanner par ₹" + info.price + " scan karke bhejein\n" +
         "Address: " + order.customerAddress + "\n\n" +
         "Aapki khushi hi humari asli kamai hai. Thank you for shopping with us, jald hi phir milenge!"
+      );
+      return "https://wa.me/" + waNum + "?text=" + billMsg;
+    }
+
+    function showCustomerPanel(panel) {
+      activeCustomerPanel = panel;
+      document.getElementById("cust-shop").classList.toggle("active", panel === "shop");
+      document.getElementById("cust-orders").classList.toggle("active", panel === "orders");
+      document.getElementById("subtab-shop").classList.toggle("active", panel === "shop");
+      document.getElementById("subtab-orders").classList.toggle("active", panel === "orders");
+
+      const isCustomerActive = document.getElementById("customer").classList.contains("active");
+      document.getElementById("cart-bar").style.display = (isCustomerActive && panel === "shop") ? "flex" : "none";
+      if (panel === "orders") renderCustomerOrders();
+    }
+
+    function openRole(roleId) {
+      if (roleId === "admin") {
+        const pin = prompt("Admin PIN enter karein:");
+        if (pin !== ADMIN_PIN) {
+          alert("Galat Admin PIN!");
+          location.hash = "";
+          applyRole("customer");
+          return;
+        }
+        location.hash = "#admin";
+        applyRole("admin");
+      } else if (roleId === "rider") {
+        const pin = prompt("Rider PIN enter karein:");
+        if (pin !== RIDER_PIN) {
+          alert("Galat Rider PIN!");
+          location.hash = "";
+          applyRole("customer");
+          return;
+        }
+        location.hash = "#rider";
+        applyRole("rider");
+      } else {
+        location.hash = "";
+        applyRole("customer");
+      }
+    }
+
+    function applyRole(roleId) {
+      document.querySelectorAll(".section").forEach(function(s) {
+        s.classList.remove("active");
+      });
+      const target = document.getElementById(roleId) ? roleId : "customer";
+      document.getElementById(target).classList.add("active");
+
+      const isCustomer = target === "customer";
+      const isStaff = target === "admin" || target === "rider";
+
+      document.getElementById("customer-subtabs").style.display = isCustomer ? "flex" : "none";
+      document.getElementById("staff-bar").style.display = isStaff ? "flex" : "none";
+      document.getElementById("role-label").innerText = target === "admin" ? "Admin" : "Rider";
+      document.getElementById("cart-bar").style.display = (isCustomer && activeCustomerPanel === "shop") ? "flex" : "none";
+
+      if (isCustomer && activeCustomerPanel === "orders") renderCustomerOrders();
+      if (isStaff) renderOrders();
+    }
+
+    function scrollToDetails() {
+      showCustomerPanel("shop");
+      document.getElementById("cust-name").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function renderProducts() {
+      const list = document.getElementById("product-list");
+      list.innerHTML = products.map(function(p) {
+        const info = getDiscountInfo(p.mrp, p.price);
+        return (
+          '<div class="card">' +
+            '<h3>' + p.name + '</h3>' +
+            '<div class="mrp-line">MRP: <span class="mrp-strike">₹' + info.mrp + '</span></div>' +
+            '<div class="price">CSP Price: ₹' + info.price + '</div>' +
+            '<div class="save-tag">You Save ₹' + info.saved + ' (' + info.pct + '% less)</div>' +
+            '<button class="btn" onclick="addToCart(' + p.id + ')">+ Add</button>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function addToCart(id) {
+      const item = products.find(function(p) { return p.id === id; });
+      if (item) {
+        cart.push(item);
+        updateCart();
+      }
+    }
+
+    function updateCart() {
+      const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
+      const totalMrp = cart.reduce(function(sum, i) { return sum + Number(i.mrp || i.price); }, 0);
+      const info = getDiscountInfo(totalMrp, total);
+      document.getElementById("cart-info").innerText =
+        "Items: " + cart.length + " | Grand Total: ₹" + info.price + " | Saving: ₹" + info.saved + " (" + info.pct + "% less)";
+      document.getElementById("qr-amount-text").innerText = "Payable Grand Total: ₹" + info.price;
+    }
+
+    function checkout() {
+      if (cart.length === 0) return alert("Pehle cart mein item add karein!");
+      const name = document.getElementById("cust-name").value.trim();
+      const phone = document.getElementById("cust-phone").value.trim();
+      const address = document.getElementById("cust-address").value.trim();
+
+      if (!name || !phone) return alert("Customer ka naam aur mobile number zaroor bharein!");
+
+      const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
+      const totalMrp = cart.reduce(function(sum, i) { return sum + Number(i.mrp || i.price); }, 0);
+      const info = getDiscountInfo(totalMrp, total);
+      const summary = cart.map(function(i) {
+        const itemInfo = getDiscountInfo(i.mrp, i.price);
+        return "- " + i.name + ": MRP ₹" + itemInfo.mrp + " -> CSP ₹" + itemInfo.price + " (Save ₹" + itemInfo.saved + " / " + itemInfo.pct + "% less)";
+      }).join("\n");
+      const timeStr = new Date().toLocaleString("en-IN");
+
+      const newOrder = {
+        id: Date.now(),
+        customerName: name,
+        customerPhone: phone,
+        customerAddress: address || "Not provided",
+        items: cart.map(function(i) { return i.name; }).join(", "),
+        totalMrp: info.mrp,
+        total: info.price,
+        saved: info.saved,
+        pct: info.pct,
+        time: timeStr,
+        status: "Pending"
+      };
+
+      orders.unshift(newOrder);
+      localStorage.setItem("asc_orders_v4", JSON.stringify(orders));
+
+      const msg = encodeURIComponent(
+        "Hello Ardh Sainik Canteen,\n" +
+        "Customer: " + name + "\n" +
+        "Phone: " + phone + "\n" +
+        "Address: " + (address || "Not provided") + "\n\n" +
+        "Order Items:\n" + summary + "\n\n" +
+        "MRP Total: ₹" + info.mrp + "\n" +
+        "CSP Total: ₹" + info.price + "\n" +
+        "Saving: ₹" + info.saved + " (" + info.pct + "% less)\n" +
+        "Grand Total: ₹" + info.price
+      );
+      window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + msg, "_blank");
+
+      document.getElementById("success-text").innerHTML =
+        "<strong>Order #" + String(newOrder.id).slice(-4) + " Placed!</strong><br>" +
+        "MRP Total: ₹" + info.mrp + " | CSP Total: ₹" + info.price + "<br>" +
+        "Saving: <strong>₹" + info.saved + " (" + info.pct + "% less)</strong><br>" +
+        "Grand Total: <strong>₹" + info.price + "</strong> (" + name + ")<br>" +
+        "<span>Neeche SBI Payment Scanner scan karke ₹" + info.price + " pay karein.</span>";
+      document.getElementById("customer-bill-link").href = buildBillUrl(newOrder);
+      document.getElementById("order-success").style.display = "block";
+      document.getElementById("qr-amount-text").innerText = "Payable Grand Total: ₹" + info.price;
+      document.getElementById("sbi-scanner-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      cart = [];
+      updateCart();
+      document.getElementById("cust-name").value = "";
+      document.getElementById("cust-phone").value = "";
+      document.getElementById("cust-address").value = "";
+    }
+
+    function addProduct() {
+      const name = document.getElementById("item-name").value.trim();
+      const mrp = document.getElementById("item-mrp").value.trim();
+      const price = document.getElementById("item-price").value.trim();
+      if (!name || !price) return alert("Item Name aur CSP Price dono bharein!");
+      const priceNum = Number(price);
+      const mrpNum = mrp ? Number(mrp) : priceNum;
+      products.push({ id: Date.now(), name: name, mrp: mrpNum, price: priceNum });
+      localStorage.setItem("asc_products_v4", JSON.stringify(products));
+      document.getElementById("item-name").value = "";
+      document.getElementById("item-mrp").value = "";
+      document.getElementById("item-price").value = "";
+      renderProducts();
+      alert("Item add ho gaya!");
+    }
+
+    function markDelivered(id) {
+      const order = orders.find(function(o) { return o.id === id; });
+      if (order) order.status = "Delivered";
+      localStorage.setItem("asc_orders_v4", JSON.stringify(orders));
+      renderOrders();
+    }
+
+    function renderCustomerOrders() {
+      const html = orders.length === 0
+        ? "<p>Abhi koi order nahi laga hai.</p>"
+        : orders.map(function(o) {
+            const info = getDiscountInfo(o.totalMrp, o.total);
+            return (
+              '<div class="order-card">' +
+                '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
+                '<div class="meta">' +
+                  '<b>Name:</b> ' + (o.customerName || "N/A") + '<br>' +
+                  '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
+                  '<b>Items:</b> ' + o.items + '<br>' +
+                  '<b>MRP Total:</b> ₹' + info.mrp + '<br>' +
+                  '<b>CSP Total:</b> ₹' + info.price + '<br>' +
+                  '<b>Saving:</b> ₹' + info.saved + ' (' + info.pct + '% less)<br>' +
+                  '<b>Grand Total:</b> ₹' + info.price + '<br>' +
+                  '<b>Time:</b> ' + (o.time || "") +
+                '</div>' +
+                '<div class="btn-row">' +
+                  (o.customerPhone ? '<a class="btn-wa" href="' + buildBillUrl(o) + '" target="_blank">Send Bill on WhatsApp</a>' : "") +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+
+      document.getElementById("customer-orders-list").innerHTML = html;
+    }
+
+    function renderOrders() {
+      const html = orders.length === 0
+        ? "<p>Abhi koi order nahi hai.</p>"
+        : orders.map(function(o) {
+            const info = getDiscountInfo(o.totalMrp, o.total);
+            return (
+              '<div class="order-card">' +
+                '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
+                '<div class="meta">' +
+                  '<b>Customer:</b> ' + (o.customerName || "N/A") + '<br>' +
+                  '<b>Phone:</b> ' + (o.customerPhone || "N/A") + '<br>' +
+                  '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
+                  '<b>Items:</b> ' + o.items + '<br>' +
+                  '<b>MRP Total:</b> ₹' + info.mrp + '<br>' +
+                  '<b>CSP Total:</b> ₹' + info.price + '<br>' +
+                  '<b>Saving:</b> ₹' + info.saved + ' (' + info.pct + '% less)<br>' +
+                  '<b>Grand Total:</b> ₹' + info.price + '<br>' +
+                  '<b>Time:</b> ' + (o.time || "") +
+                '</div>' +
+                '<div class="btn-row">' +
+                  (o.customerPhone ? '<a class="btn-call" href="tel:' + o.customerPhone + '">Call Customer</a>' : "") +
+                  (o.customerPhone ? '<a class="btn-wa" href="' + buildBillUrl(o) + '" target="_blank">Send Bill on WhatsApp</a>' : "") +
+                '</div>' +
+                (o.status === "Pending" ? '<button class="btn btn-dark" onclick="markDelivered(' + o.id + ')">Mark Delivered</button>' : "") +
+              '</div>'
+            );
+          }).join("");
+
+      document.getElementById("admin-orders").innerHTML = html;
+      document.getElementById("rider-orders").innerHTML = html;
+    }
+
+    renderProducts();
+    if (location.hash === "#admin") openRole("admin");
+    else if (location.hash === "#rider") openRole("rider");
+    else applyRole("customer");
+  </script>
+</body>
+</html>
