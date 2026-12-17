@@ -155,10 +155,10 @@
         "Items: " + order.items + "\n" +
         "MRP Total: ₹" + info.mrp + "\n" +
         "You Save: ₹" + info.saved + " (" + info.pct + "% less)\n" +
-        "Canteen Total: ₹" + info.price + "\n" +
+        "Total: ₹" + info.price + "\n" +
         "Address: " + order.customerAddress + "\n" +
         "Order #" + String(order.id).slice(-4) + "\n\n" +
-        "आपके विश्वास के लिए धन्यवाद। हम हमेशा आपकी बेहतर सेवा के लिए तत्पर हैं"Dhanyawad!"
+        "Aapki khushi hi humari asli kamai hai. Thank you for shopping with us, jald hi phir milenge!"
       );
       return "https://wa.me/" + waNum + "?text=" + billMsg;
     }
