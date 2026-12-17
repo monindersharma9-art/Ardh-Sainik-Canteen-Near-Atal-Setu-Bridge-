@@ -11,6 +11,10 @@
     header h1 { margin: 0; font-size: 20px; }
     header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
 
+    .customer-subtabs { display: flex; background: #ffffff; border-bottom: 1px solid #d1d5db; position: sticky; top: 0; z-index: 9; }
+    .subtab-btn { flex: 1; padding: 11px; border: none; background: none; font-weight: bold; color: #4b5563; cursor: pointer; font-size: 14px; }
+    .subtab-btn.active { color: #14532d; border-bottom: 3px solid #14532d; background: #f0fdf4; }
+
     .staff-bar { display: none; background: #ffffff; border-bottom: 1px solid #e5e7eb; padding: 10px 14px; justify-content: space-between; align-items: center; font-size: 13px; }
     .role-badge { background: #dcfce7; color: #14532d; padding: 4px 10px; border-radius: 999px; font-weight: bold; }
     .link-btn { background: none; border: none; color: #14532d; font-weight: bold; text-decoration: underline; cursor: pointer; font-size: 13px; }
@@ -18,11 +22,16 @@
     .container { max-width: 820px; margin: 15px auto; padding: 0 12px; }
     .section { display: none; }
     .section.active { display: block; }
+    .cust-panel { display: none; }
+    .cust-panel.active { display: block; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
     .card { background: #fff; padding: 12px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 12px; }
     .card h3 { margin: 0 0 6px; font-size: 15px; }
-    .price { color: #14532d; font-weight: bold; margin-bottom: 8px; }
+    .mrp-line { font-size: 12px; color: #6b7280; margin-bottom: 2px; }
+    .mrp-strike { text-decoration: line-through; }
+    .price { color: #14532d; font-weight: bold; margin-bottom: 4px; font-size: 15px; }
+    .save-tag { font-size: 12px; color: #0f766e; font-weight: bold; margin-bottom: 8px; }
     .btn { width: 100%; padding: 9px; border: none; border-radius: 6px; background: #16a34a; color: #fff; font-weight: bold; cursor: pointer; }
     .btn-dark { background: #1f2937; margin-top: 8px; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -50,31 +59,48 @@
     <button class="link-btn" onclick="openRole('customer')">Customer View</button>
   </div>
 
+  <div class="customer-subtabs" id="customer-subtabs">
+    <button class="subtab-btn active" id="subtab-shop" onclick="showCustomerPanel('shop')">Shop</button>
+    <button class="subtab-btn" id="subtab-orders" onclick="showCustomerPanel('orders')">My Orders</button>
+  </div>
+
   <div class="container">
+    <!-- CUSTOMER VIEW -->
     <div id="customer" class="section active">
-      <div class="grid" id="product-list"></div>
+      <!-- SHOP PANEL -->
+      <div id="cust-shop" class="cust-panel active">
+        <div class="grid" id="product-list"></div>
 
-      <div class="card" style="margin-top: 16px;">
-        <h3>Customer &amp; Delivery Details</h3>
-        <input type="text" id="cust-name" placeholder="Customer Name (e.g. Rajesh Kumar)" />
-        <input type="tel" id="cust-phone" placeholder="Customer Mobile Number (e.g. 9876543210)" />
-        <textarea id="cust-address" rows="2" placeholder="Delivery Address / Landmark"></textarea>
-        <button class="btn" onclick="checkout()">Place Order &amp; Send on WhatsApp</button>
+        <div class="card" style="margin-top: 16px;">
+          <h3>Customer &amp; Delivery Details</h3>
+          <input type="text" id="cust-name" placeholder="Customer Name (e.g. Rajesh Kumar)" />
+          <input type="tel" id="cust-phone" placeholder="Customer Mobile Number (e.g. 9876543210)" />
+          <textarea id="cust-address" rows="2" placeholder="Delivery Address / Landmark"></textarea>
+          <button class="btn" onclick="checkout()">Place Order &amp; Send on WhatsApp</button>
 
-        <div class="success-box" id="order-success">
-          <div id="success-text"></div>
-          <div class="btn-row">
-            <a id="customer-bill-link" class="btn-wa" href="#" target="_blank">Send Bill to Customer on WhatsApp</a>
+          <div class="success-box" id="order-success">
+            <div id="success-text"></div>
+            <div class="btn-row">
+              <a id="customer-bill-link" class="btn-wa" href="#" target="_blank">Send Bill to Customer on WhatsApp</a>
+            </div>
           </div>
         </div>
       </div>
+
+      <!-- CUSTOMER ORDERS PANEL -->
+      <div id="cust-orders" class="cust-panel">
+        <h3>My Orders</h3>
+        <div id="customer-orders-list"></div>
+      </div>
     </div>
 
+    <!-- ADMIN VIEW (#admin) -->
     <div id="admin" class="section">
       <div class="card">
         <h3>Add New Item</h3>
         <input type="text" id="item-name" placeholder="Item Name (e.g. Aata 5kg)" />
-        <input type="number" id="item-price" placeholder="Price in ₹ (e.g. 220)" />
+        <input type="number" id="item-mrp" placeholder="MRP in ₹ (e.g. 250)" />
+        <input type="number" id="item-price" placeholder="Canteen Price in ₹ (e.g. 220)" />
         <button class="btn" onclick="addProduct()">Add Item to Store</button>
       </div>
       <h3>All Orders</h3>
@@ -82,6 +108,7 @@
       <button class="btn btn-dark" onclick="openRole('customer')">Back to Customer View</button>
     </div>
 
+    <!-- RIDER VIEW (#rider) -->
     <div id="rider" class="section">
       <h3>Delivery Orders</h3>
       <div id="rider-orders"></div>
@@ -90,7 +117,7 @@
   </div>
 
   <div class="cart-bar" id="cart-bar">
-    <span id="cart-info">Cart: 0 items | ₹0</span>
+    <span id="cart-info">Cart: 0 | ₹0 (Save ₹0)</span>
     <button onclick="scrollToDetails()">Checkout</button>
   </div>
 
@@ -99,15 +126,16 @@
     const ADMIN_PIN = "1234";
     const RIDER_PIN = "5678";
 
-    let products = JSON.parse(localStorage.getItem("asc_products")) || [
-      { id: 1, name: "Sugar (1kg)", price: 45 },
-      { id: 2, name: "Mustard Oil (1L)", price: 145 },
-      { id: 3, name: "Basmati Rice (1kg)", price: 95 },
-      { id: 4, name: "Bathing Soap Pack", price: 110 }
+    let products = JSON.parse(localStorage.getItem("asc_products_v2")) || [
+      { id: 1, name: "Sugar (1kg)", mrp: 52, price: 45 },
+      { id: 2, name: "Mustard Oil (1L)", mrp: 165, price: 145 },
+      { id: 3, name: "Basmati Rice (1kg)", mrp: 115, price: 95 },
+      { id: 4, name: "Bathing Soap Pack", mrp: 130, price: 110 }
     ];
 
     let cart = [];
-    let orders = JSON.parse(localStorage.getItem("asc_orders")) || [];
+    let orders = JSON.parse(localStorage.getItem("asc_orders_v2")) || [];
+    let activeCustomerPanel = "shop";
 
     function formatWaNumber(phone) {
       const digits = String(phone || "").replace(/\D/g, "");
@@ -117,16 +145,31 @@
 
     function buildBillUrl(order) {
       const waNum = formatWaNumber(order.customerPhone);
+      const saved = Math.max(0, Number(order.totalMrp || order.total) - Number(order.total));
       const billMsg = encodeURIComponent(
         "Namaste " + order.customerName + ",\n" +
         "Aapka Ardh Sainik Canteen ka order confirm ho gaya hai.\n\n" +
         "Items: " + order.items + "\n" +
+        "MRP Total: ₹" + (order.totalMrp || order.total) + "\n" +
+        "Canteen Off / Aapki Bachat: ₹" + saved + "\n" +
         "Total Bill: ₹" + order.total + "\n" +
         "Address: " + order.customerAddress + "\n" +
         "Order #" + String(order.id).slice(-4) + "\n\n" +
         "Dhanyawad!"
       );
       return "https://wa.me/" + waNum + "?text=" + billMsg;
+    }
+
+    function showCustomerPanel(panel) {
+      activeCustomerPanel = panel;
+      document.getElementById("cust-shop").classList.toggle("active", panel === "shop");
+      document.getElementById("cust-orders").classList.toggle("active", panel === "orders");
+      document.getElementById("subtab-shop").classList.toggle("active", panel === "shop");
+      document.getElementById("subtab-orders").classList.toggle("active", panel === "orders");
+
+      const isCustomerActive = document.getElementById("customer").classList.contains("active");
+      document.getElementById("cart-bar").style.display = (isCustomerActive && panel === "shop") ? "flex" : "none";
+      if (panel === "orders") renderCustomerOrders();
     }
 
     function openRole(roleId) {
@@ -163,25 +206,35 @@
       const target = document.getElementById(roleId) ? roleId : "customer";
       document.getElementById(target).classList.add("active");
 
+      const isCustomer = target === "customer";
       const isStaff = target === "admin" || target === "rider";
+
+      document.getElementById("customer-subtabs").style.display = isCustomer ? "flex" : "none";
       document.getElementById("staff-bar").style.display = isStaff ? "flex" : "none";
       document.getElementById("role-label").innerText = target === "admin" ? "Admin" : "Rider";
-      document.getElementById("cart-bar").style.display = target === "customer" ? "flex" : "none";
+      document.getElementById("cart-bar").style.display = (isCustomer && activeCustomerPanel === "shop") ? "flex" : "none";
 
+      if (isCustomer && activeCustomerPanel === "orders") renderCustomerOrders();
       if (isStaff) renderOrders();
     }
 
     function scrollToDetails() {
+      showCustomerPanel("shop");
       document.getElementById("cust-name").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function renderProducts() {
       const list = document.getElementById("product-list");
       list.innerHTML = products.map(function(p) {
+        const mrpVal = Number(p.mrp || p.price);
+        const priceVal = Number(p.price);
+        const offVal = Math.max(0, mrpVal - priceVal);
         return (
           '<div class="card">' +
             '<h3>' + p.name + '</h3>' +
-            '<div class="price">₹' + p.price + '</div>' +
+            '<div class="mrp-line">MRP: <span class="mrp-strike">₹' + mrpVal + '</span></div>' +
+            '<div class="price">Canteen: ₹' + priceVal + '</div>' +
+            '<div class="save-tag">Off / Save: ₹' + offVal + '</div>' +
             '<button class="btn" onclick="addToCart(' + p.id + ')">+ Add</button>' +
           '</div>'
         );
@@ -198,7 +251,9 @@
 
     function updateCart() {
       const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
-      document.getElementById("cart-info").innerText = "Cart: " + cart.length + " items | ₹" + total;
+      const totalMrp = cart.reduce(function(sum, i) { return sum + Number(i.mrp || i.price); }, 0);
+      const saved = Math.max(0, totalMrp - total);
+      document.getElementById("cart-info").innerText = "Cart: " + cart.length + " | ₹" + total + " (Save ₹" + saved + ")";
     }
 
     function checkout() {
@@ -210,7 +265,13 @@
       if (!name || !phone) return alert("Customer ka naam aur mobile number zaroor bharein!");
 
       const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
-      const summary = cart.map(function(i) { return "- " + i.name + " (₹" + i.price + ")"; }).join("\n");
+      const totalMrp = cart.reduce(function(sum, i) { return sum + Number(i.mrp || i.price); }, 0);
+      const saved = Math.max(0, totalMrp - total);
+      const summary = cart.map(function(i) {
+        const m = Number(i.mrp || i.price);
+        const p = Number(i.price);
+        return "- " + i.name + ": MRP ₹" + m + " -> Canteen ₹" + p;
+      }).join("\n");
       const timeStr = new Date().toLocaleString("en-IN");
 
       const newOrder = {
@@ -219,13 +280,15 @@
         customerPhone: phone,
         customerAddress: address || "Not provided",
         items: cart.map(function(i) { return i.name; }).join(", "),
+        totalMrp: totalMrp,
         total: total,
+        saved: saved,
         time: timeStr,
         status: "Pending"
       };
 
       orders.unshift(newOrder);
-      localStorage.setItem("asc_orders", JSON.stringify(orders));
+      localStorage.setItem("asc_orders_v2", JSON.stringify(orders));
 
       const msg = encodeURIComponent(
         "Hello Ardh Sainik Canteen,\n" +
@@ -233,13 +296,16 @@
         "Phone: " + phone + "\n" +
         "Address: " + (address || "Not provided") + "\n\n" +
         "Order Items:\n" + summary + "\n\n" +
-        "Total: ₹" + total
+        "Total MRP: ₹" + totalMrp + "\n" +
+        "Canteen Off / Aapki Bachat: ₹" + saved + "\n" +
+        "Total Payable: ₹" + total
       );
       window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + msg, "_blank");
 
       document.getElementById("success-text").innerHTML =
         "<strong>Order #" + String(newOrder.id).slice(-4) + " Placed!</strong><br>" +
-        "Total Amount: <strong>₹" + total + "</strong> (" + name + ")";
+        "MRP Total: ₹" + totalMrp + " | Canteen Off / Bachat: <strong>₹" + saved + "</strong><br>" +
+        "Total Payable: <strong>₹" + total + "</strong> (" + name + ")";
       document.getElementById("customer-bill-link").href = buildBillUrl(newOrder);
       document.getElementById("order-success").style.display = "block";
 
@@ -252,11 +318,15 @@
 
     function addProduct() {
       const name = document.getElementById("item-name").value.trim();
+      const mrp = document.getElementById("item-mrp").value.trim();
       const price = document.getElementById("item-price").value.trim();
-      if (!name || !price) return alert("Name aur Price dono bharein!");
-      products.push({ id: Date.now(), name: name, price: Number(price) });
-      localStorage.setItem("asc_products", JSON.stringify(products));
+      if (!name || !price) return alert("Item Name aur Canteen Price dono bharein!");
+      const priceNum = Number(price);
+      const mrpNum = mrp ? Number(mrp) : priceNum;
+      products.push({ id: Date.now(), name: name, mrp: mrpNum, price: priceNum });
+      localStorage.setItem("asc_products_v2", JSON.stringify(products));
       document.getElementById("item-name").value = "";
+      document.getElementById("item-mrp").value = "";
       document.getElementById("item-price").value = "";
       renderProducts();
       alert("Item add ho gaya!");
@@ -265,14 +335,44 @@
     function markDelivered(id) {
       const order = orders.find(function(o) { return o.id === id; });
       if (order) order.status = "Delivered";
-      localStorage.setItem("asc_orders", JSON.stringify(orders));
+      localStorage.setItem("asc_orders_v2", JSON.stringify(orders));
       renderOrders();
+    }
+
+    function renderCustomerOrders() {
+      const html = orders.length === 0
+        ? "<p>Abhi koi order nahi laga hai.</p>"
+        : orders.map(function(o) {
+            const mrpTotal = Number(o.totalMrp || o.total);
+            const saved = Math.max(0, mrpTotal - Number(o.total));
+            return (
+              '<div class="order-card">' +
+                '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
+                '<div class="meta">' +
+                  '<b>Name:</b> ' + (o.customerName || "N/A") + '<br>' +
+                  '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
+                  '<b>Items:</b> ' + o.items + '<br>' +
+                  '<b>MRP Total:</b> ₹' + mrpTotal + '<br>' +
+                  '<b>Canteen Off / Bachat:</b> ₹' + saved + '<br>' +
+                  '<b>Total Bill:</b> ₹' + o.total + '<br>' +
+                  '<b>Time:</b> ' + (o.time || "") +
+                '</div>' +
+                '<div class="btn-row">' +
+                  (o.customerPhone ? '<a class="btn-wa" href="' + buildBillUrl(o) + '" target="_blank">Send Bill on WhatsApp</a>' : "") +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+
+      document.getElementById("customer-orders-list").innerHTML = html;
     }
 
     function renderOrders() {
       const html = orders.length === 0
         ? "<p>Abhi koi order nahi hai.</p>"
         : orders.map(function(o) {
+            const mrpTotal = Number(o.totalMrp || o.total);
+            const saved = Math.max(0, mrpTotal - Number(o.total));
             return (
               '<div class="order-card">' +
                 '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
@@ -281,6 +381,8 @@
                   '<b>Phone:</b> ' + (o.customerPhone || "N/A") + '<br>' +
                   '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
                   '<b>Items:</b> ' + o.items + '<br>' +
+                  '<b>MRP Total:</b> ₹' + mrpTotal + '<br>' +
+                  '<b>Canteen Off / Saved:</b> ₹' + saved + '<br>' +
                   '<b>Total:</b> ₹' + o.total + '<br>' +
                   '<b>Time:</b> ' + (o.time || "") +
                 '</div>' +
