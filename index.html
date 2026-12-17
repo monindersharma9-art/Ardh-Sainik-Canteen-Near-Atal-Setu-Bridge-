@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ardh Sainik Canteen - Near Atal Setu Bridge</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #1f2937; padding-bottom: 70px; }
+    header { background: #14532d; color: #fff; padding: 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
+    
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 0; z-index: 10; }
+    .tab-btn { flex: 1; padding: 12px; border: none; background: none; font-weight: bold; color: #555; cursor: pointer; }
+    .tab-btn.active { color: #14532d; border-bottom: 3px solid #14532d; }
+    
+    .container { max-width: 800px; margin: 15px auto; padding: 0 12px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .card { background: #fff; padding: 12px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    .card h3 { margin: 0 0 6px; font-size: 15px; }
+    .price { color: #14532d; font-weight: bold; margin-bottom: 8px; }
+    .btn { width: 100%; padding: 8px; border: none; border-radius: 6px; background: #16a34a; color: #fff; font-weight: bold; cursor: pointer; }
+    .btn-dark { background: #1f2937; margin-top: 6px; }
+    
+    .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #14532d; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .cart-bar button { background: #facc15; color: #111; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    
+    input { width: 100%; padding: 10px; margin: 6px 0 12px; border: 1px solid #ccc; border-radius: 6px; }
+    .order-card { background: #fff; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #16a34a; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Ardh Sainik Canteen</h1>
+    <p>Near Atal Setu Bridge • Daily Needs & Grocery</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('customer', this)">Customer</button>
+    <button class="tab-btn" onclick="showTab('admin', this)">Admin</button>
+    <button class="tab-btn" onclick="showTab('rider', this)">Rider</button>
+  </div>
+
+  <div class="container">
+    <!-- CUSTOMER VIEW -->
+    <div id="customer" class="section active">
+      <div class="grid" id="product-list"></div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div id="admin" class="section">
+      <div class="card">
+        <h3>Add New Item</h3>
+        <input type="text" id="item-name" placeholder="Item Name (e.g. Aata 5kg)" />
+        <input type="number" id="item-price" placeholder="Price in ₹ (e.g. 220)" />
+        <button class="btn" onclick="addProduct()">Add Item to Store</button>
+      </div>
+      <h3 style="margin-top:16px;">All Placed Orders (Local)</h3>
+      <div id="admin-orders"></div>
+    </div>
+
+    <!-- RIDER VIEW -->
+    <div id="rider" class="section">
+      <h3>Pending Deliveries</h3>
+      <div id="rider-orders"></div>
+    </div>
+  </div>
+
+  <div class="cart-bar" id="cart-bar">
+    <span id="cart-info">Cart: 0 items | ₹0</span>
+    <button onclick="checkout()">Order on WhatsApp</button>
+  </div>
+
+  <script>
+    // APNA WHATSAPP NUMBER YAHAN DAALEIN (91 ke saath, bina + ya space ke)
+    const WHATSAPP_NUMBER = "919149858108";
+
+    let products = JSON.parse(localStorage.getItem('asc_products')) || [
+      { id: 1, name: "Sugar (1kg)", price: 45 },
+      { id: 2, name: "Mustard Oil (1L)", price: 145 },
+      { id: 3, name: "Basmati Rice (1kg)", price: 95 },
+      { id: 4, name: "Bathing Soap Pack", price: 110 }
+    ];
+
+    let cart = [];
+    let orders = JSON.parse(localStorage.getItem('asc_orders')) || [];
+
+    function showTab(tabId, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      document.getElementById('cart-bar').style.display = tabId === 'customer' ? 'flex' : 'none';
+      if (tabId === 'admin' || tabId === 'rider') renderOrders();
+    }
+
+    function renderProducts() {
+      const list = document.getElementById('product-list');
+      list.innerHTML = products.map(p => `
+        <div class="card">
+          <h3>${p.name}</h3>
+          <div class="price">₹${p.price}</div>
+          <button class="btn" onclick="addToCart(${p.id})">+ Add</button>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      const item = products.find(p => p.id === id);
+      cart.push(item);
+      updateCart();
+    }
+
+    function updateCart() {
+      const total = cart.reduce((sum, i) => sum + Number(i.price), 0);
+      document.getElementById('cart-info').innerText = `Cart: ${cart.length} items | ₹${total}`;
+    }
+
+    function checkout() {
+      if (cart.length === 0) return alert("Pehle cart mein item add karein!");
+      const total = cart.reduce((sum, i) => sum + Number(i.price), 0);
+      const summary = cart.map(i => `- ${i.name} (₹${i.price})`).join('\n');
+      
+      // Save locally for Admin/Rider demo
+      orders.unshift({
+        id: Date.now(),
+        items: cart.map(i => i.name).join(', '),
+        total: total,
+        status: 'Pending'
+      });
+      localStorage.setItem('asc_orders', JSON.stringify(orders));
+
+      const msg = encodeURIComponent(`Hello Ardh Sainik Canteen,\nMera Order:\n${summary}\n\nTotal: ₹${total}`);
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank');
+      cart = [];
+      updateCart();
+    }
+
+    function addProduct() {
+      const name = document.getElementById('item-name').value.trim();
+      const price = document.getElementById('item-price').value.trim();
+      if (!name || !price) return alert("Name aur Price dono bharein!");
+      products.push({ id: Date.now(), name, price: Number(price) });
+      localStorage.setItem('asc_products', JSON.stringify(products));
+      document.getElementById('item-name').value = '';
+      document.getElementById('item-price').value = '';
+      renderProducts();
+      alert("Item add ho gaya!");
+    }
+
+    function markDelivered(id) {
+      const order = orders.find(o => o.id === id);
+      if (order) order.status = 'Delivered';
+      localStorage.setItem('asc_orders', JSON.stringify(orders));
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const html = orders.length === 0 ? '<p>Abhi koi order nahi hai.</p>' : orders.map(o => `
+        <div class="order-card">
+          <strong>Order #${String(o.id).slice(-4)}</strong> (${o.status})<br>
+          Items: ${o.items}<br>
+          Total: <b>₹${o.total}</b>
+          ${o.status === 'Pending' ? `<button class="btn btn-dark" onclick="markDelivered(${o.id})">Mark Delivered</button>` : ''}
+        </div>
+      `).join('');
+      document.getElementById('admin-orders').innerHTML = html;
+      document.getElementById('rider-orders').innerHTML = html;
+    }
+
+    renderProducts();
+  </script>
+</body>
+</html>
