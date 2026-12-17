@@ -96,7 +96,7 @@
         <h3>Add New Item</h3>
         <input type="text" id="item-name" placeholder="Item Name (e.g. Aata 5kg)" />
         <input type="number" id="item-mrp" placeholder="MRP in ₹ (e.g. 250)" />
-        <input type="number" id="item-price" placeholder="CSP in ₹ (e.g. 220)" />
+        <input type="number" id="item-price" placeholder="CSP Price in ₹ (e.g. 220)" />
         <button class="btn" onclick="addProduct()">Add Item to Store</button>
       </div>
       <h3>All Orders</h3>
@@ -112,7 +112,7 @@
   </div>
 
   <div class="cart-bar" id="cart-bar">
-    <span id="cart-info">Cart: 0 | ₹0 (Save ₹0)</span>
+    <span id="cart-info">Grand Total: ₹0 | Saving: ₹0 (0% less)</span>
     <button onclick="scrollToDetails()">Checkout</button>
   </div>
 
@@ -121,7 +121,7 @@
     const ADMIN_PIN = "1234";
     const RIDER_PIN = "5678";
 
-    let products = JSON.parse(localStorage.getItem("asc_products_v3")) || [
+    let products = JSON.parse(localStorage.getItem("asc_products_v4")) || [
       { id: 1, name: "Sugar (1kg)", mrp: 52, price: 45 },
       { id: 2, name: "Mustard Oil (1L)", mrp: 165, price: 145 },
       { id: 3, name: "Basmati Rice (1kg)", mrp: 115, price: 95 },
@@ -129,7 +129,7 @@
     ];
 
     let cart = [];
-    let orders = JSON.parse(localStorage.getItem("asc_orders_v3")) || [];
+    let orders = JSON.parse(localStorage.getItem("asc_orders_v4")) || [];
     let activeCustomerPanel = "shop";
 
     function getDiscountInfo(mrpVal, priceVal) {
@@ -150,259 +150,12 @@
       const waNum = formatWaNumber(order.customerPhone);
       const info = getDiscountInfo(order.totalMrp, order.total);
       const billMsg = encodeURIComponent(
-        "Namaste " + order.customerName + ",\n" +
-        "Aapka Ardh Sainik Canteen ka order confirm ho gaya hai.\n\n" +
+        "Namaste " + order.customerName + ", aapka order confirm ho gaya hai!\n\n" +
+        "Order #" + String(order.id).slice(-4) + "\n" +
         "Items: " + order.items + "\n" +
         "MRP Total: ₹" + info.mrp + "\n" +
-        "You Save: ₹" + info.saved + " (" + info.pct + "% less)\n" +
-        "Total: ₹" + info.price + "\n" +
-        "Address: " + order.customerAddress + "\n" +
-        "Order #" + String(order.id).slice(-4) + "\n\n" +
+        "CSP Total: ₹" + info.price + "\n" +
+        "Saving: ₹" + info.saved + " (" + info.pct + "% less)\n" +
+        "Grand Total: ₹" + info.price + "\n" +
+        "Address: " + order.customerAddress + "\n\n" +
         "Aapki khushi hi humari asli kamai hai. Thank you for shopping with us, jald hi phir milenge!"
-      );
-      return "https://wa.me/" + waNum + "?text=" + billMsg;
-    }
-
-    function showCustomerPanel(panel) {
-      activeCustomerPanel = panel;
-      document.getElementById("cust-shop").classList.toggle("active", panel === "shop");
-      document.getElementById("cust-orders").classList.toggle("active", panel === "orders");
-      document.getElementById("subtab-shop").classList.toggle("active", panel === "shop");
-      document.getElementById("subtab-orders").classList.toggle("active", panel === "orders");
-
-      const isCustomerActive = document.getElementById("customer").classList.contains("active");
-      document.getElementById("cart-bar").style.display = (isCustomerActive && panel === "shop") ? "flex" : "none";
-      if (panel === "orders") renderCustomerOrders();
-    }
-
-    function openRole(roleId) {
-      if (roleId === "admin") {
-        const pin = prompt("Admin PIN enter karein:");
-        if (pin !== ADMIN_PIN) {
-          alert("Galat Admin PIN!");
-          location.hash = "";
-          applyRole("customer");
-          return;
-        }
-        location.hash = "#admin";
-        applyRole("admin");
-      } else if (roleId === "rider") {
-        const pin = prompt("Rider PIN enter karein:");
-        if (pin !== RIDER_PIN) {
-          alert("Galat Rider PIN!");
-          location.hash = "";
-          applyRole("customer");
-          return;
-        }
-        location.hash = "#rider";
-        applyRole("rider");
-      } else {
-        location.hash = "";
-        applyRole("customer");
-      }
-    }
-
-    function applyRole(roleId) {
-      document.querySelectorAll(".section").forEach(function(s) {
-        s.classList.remove("active");
-      });
-      const target = document.getElementById(roleId) ? roleId : "customer";
-      document.getElementById(target).classList.add("active");
-
-      const isCustomer = target === "customer";
-      const isStaff = target === "admin" || target === "rider";
-
-      document.getElementById("customer-subtabs").style.display = isCustomer ? "flex" : "none";
-      document.getElementById("staff-bar").style.display = isStaff ? "flex" : "none";
-      document.getElementById("role-label").innerText = target === "admin" ? "Admin" : "Rider";
-      document.getElementById("cart-bar").style.display = (isCustomer && activeCustomerPanel === "shop") ? "flex" : "none";
-
-      if (isCustomer && activeCustomerPanel === "orders") renderCustomerOrders();
-      if (isStaff) renderOrders();
-    }
-
-    function scrollToDetails() {
-      showCustomerPanel("shop");
-      document.getElementById("cust-name").scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-
-    function renderProducts() {
-      const list = document.getElementById("product-list");
-      list.innerHTML = products.map(function(p) {
-        const info = getDiscountInfo(p.mrp, p.price);
-        return (
-          '<div class="card">' +
-            '<h3>' + p.name + '</h3>' +
-            '<div class="mrp-line">MRP: <span class="mrp-strike">₹' + info.mrp + '</span></div>' +
-            '<div class="price">Canteen Price: ₹' + info.price + '</div>' +
-            '<div class="save-tag">You Save ₹' + info.saved + ' (' + info.pct + '% less)</div>' +
-            '<button class="btn" onclick="addToCart(' + p.id + ')">+ Add</button>' +
-          '</div>'
-        );
-      }).join("");
-    }
-
-    function addToCart(id) {
-      const item = products.find(function(p) { return p.id === id; });
-      if (item) {
-        cart.push(item);
-        updateCart();
-      }
-    }
-
-    function updateCart() {
-      const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
-      const totalMrp = cart.reduce(function(sum, i) { return sum + Number(i.mrp || i.price); }, 0);
-      const info = getDiscountInfo(totalMrp, total);
-      document.getElementById("cart-info").innerText =
-        "Cart: " + cart.length + " | ₹" + info.price + " (Save ₹" + info.saved + " / " + info.pct + "% less)";
-    }
-
-    function checkout() {
-      if (cart.length === 0) return alert("Pehle cart mein item add karein!");
-      const name = document.getElementById("cust-name").value.trim();
-      const phone = document.getElementById("cust-phone").value.trim();
-      const address = document.getElementById("cust-address").value.trim();
-
-      if (!name || !phone) return alert("Customer ka naam aur mobile number zaroor bharein!");
-
-      const total = cart.reduce(function(sum, i) { return sum + Number(i.price); }, 0);
-      const totalMrp = cart.reduce(function(sum, i) { return sum + Number(i.mrp || i.price); }, 0);
-      const info = getDiscountInfo(totalMrp, total);
-      const summary = cart.map(function(i) {
-        const itemInfo = getDiscountInfo(i.mrp, i.price);
-        return "- " + i.name + ": MRP ₹" + itemInfo.mrp + " -> Canteen ₹" + itemInfo.price + " (Save ₹" + itemInfo.saved + " / " + itemInfo.pct + "% less)";
-      }).join("\n");
-      const timeStr = new Date().toLocaleString("en-IN");
-
-      const newOrder = {
-        id: Date.now(),
-        customerName: name,
-        customerPhone: phone,
-        customerAddress: address || "Not provided",
-        items: cart.map(function(i) { return i.name; }).join(", "),
-        totalMrp: info.mrp,
-        total: info.price,
-        saved: info.saved,
-        pct: info.pct,
-        time: timeStr,
-        status: "Pending"
-      };
-
-      orders.unshift(newOrder);
-      localStorage.setItem("asc_orders_v3", JSON.stringify(orders));
-
-      const msg = encodeURIComponent(
-        "Hello Ardh Sainik Canteen,\n" +
-        "Customer: " + name + "\n" +
-        "Phone: " + phone + "\n" +
-        "Address: " + (address || "Not provided") + "\n\n" +
-        "Order Items:\n" + summary + "\n\n" +
-        "MRP Total: ₹" + info.mrp + "\n" +
-        "You Save: ₹" + info.saved + " (" + info.pct + "% less)\n" +
-        "Canteen Total: ₹" + info.price
-      );
-      window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + msg, "_blank");
-
-      document.getElementById("success-text").innerHTML =
-        "<strong>Order #" + String(newOrder.id).slice(-4) + " Placed!</strong><br>" +
-        "MRP Total: ₹" + info.mrp + " | You Save: <strong>₹" + info.saved + " (" + info.pct + "% less)</strong><br>" +
-        "Canteen Total: <strong>₹" + info.price + "</strong> (" + name + ")";
-      document.getElementById("customer-bill-link").href = buildBillUrl(newOrder);
-      document.getElementById("order-success").style.display = "block";
-
-      cart = [];
-      updateCart();
-      document.getElementById("cust-name").value = "";
-      document.getElementById("cust-phone").value = "";
-      document.getElementById("cust-address").value = "";
-    }
-
-    function addProduct() {
-      const name = document.getElementById("item-name").value.trim();
-      const mrp = document.getElementById("item-mrp").value.trim();
-      const price = document.getElementById("item-price").value.trim();
-      if (!name || !price) return alert("Item Name aur Canteen Price dono bharein!");
-      const priceNum = Number(price);
-      const mrpNum = mrp ? Number(mrp) : priceNum;
-      products.push({ id: Date.now(), name: name, mrp: mrpNum, price: priceNum });
-      localStorage.setItem("asc_products_v3", JSON.stringify(products));
-      document.getElementById("item-name").value = "";
-      document.getElementById("item-mrp").value = "";
-      document.getElementById("item-price").value = "";
-      renderProducts();
-      alert("Item add ho gaya!");
-    }
-
-    function markDelivered(id) {
-      const order = orders.find(function(o) { return o.id === id; });
-      if (order) order.status = "Delivered";
-      localStorage.setItem("asc_orders_v3", JSON.stringify(orders));
-      renderOrders();
-    }
-
-    function renderCustomerOrders() {
-      const html = orders.length === 0
-        ? "<p>Abhi koi order nahi laga hai.</p>"
-        : orders.map(function(o) {
-            const info = getDiscountInfo(o.totalMrp, o.total);
-            return (
-              '<div class="order-card">' +
-                '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
-                '<div class="meta">' +
-                  '<b>Name:</b> ' + (o.customerName || "N/A") + '<br>' +
-                  '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
-                  '<b>Items:</b> ' + o.items + '<br>' +
-                  '<b>MRP Total:</b> ₹' + info.mrp + '<br>' +
-                  '<b>You Save:</b> ₹' + info.saved + ' (' + info.pct + '% less)<br>' +
-                  '<b>Canteen Total:</b> ₹' + info.price + '<br>' +
-                  '<b>Time:</b> ' + (o.time || "") +
-                '</div>' +
-                '<div class="btn-row">' +
-                  (o.customerPhone ? '<a class="btn-wa" href="' + buildBillUrl(o) + '" target="_blank">Send Bill on WhatsApp</a>' : "") +
-                '</div>' +
-              '</div>'
-            );
-          }).join("");
-
-      document.getElementById("customer-orders-list").innerHTML = html;
-    }
-
-    function renderOrders() {
-      const html = orders.length === 0
-        ? "<p>Abhi koi order nahi hai.</p>"
-        : orders.map(function(o) {
-            const info = getDiscountInfo(o.totalMrp, o.total);
-            return (
-              '<div class="order-card">' +
-                '<strong>Order #' + String(o.id).slice(-4) + '</strong> (' + o.status + ')' +
-                '<div class="meta">' +
-                  '<b>Customer:</b> ' + (o.customerName || "N/A") + '<br>' +
-                  '<b>Phone:</b> ' + (o.customerPhone || "N/A") + '<br>' +
-                  '<b>Address:</b> ' + (o.customerAddress || "N/A") + '<br>' +
-                  '<b>Items:</b> ' + o.items + '<br>' +
-                  '<b>MRP Total:</b> ₹' + info.mrp + '<br>' +
-                  '<b>You Save:</b> ₹' + info.saved + ' (' + info.pct + '% less)<br>' +
-                  '<b>Canteen Total:</b> ₹' + info.price + '<br>' +
-                  '<b>Time:</b> ' + (o.time || "") +
-                '</div>' +
-                '<div class="btn-row">' +
-                  (o.customerPhone ? '<a class="btn-call" href="tel:' + o.customerPhone + '">Call Customer</a>' : "") +
-                  (o.customerPhone ? '<a class="btn-wa" href="' + buildBillUrl(o) + '" target="_blank">Send Bill on WhatsApp</a>' : "") +
-                '</div>' +
-                (o.status === "Pending" ? '<button class="btn btn-dark" onclick="markDelivered(' + o.id + ')">Mark Delivered</button>' : "") +
-              '</div>'
-            );
-          }).join("");
-
-      document.getElementById("admin-orders").innerHTML = html;
-      document.getElementById("rider-orders").innerHTML = html;
-    }
-
-    renderProducts();
-    if (location.hash === "#admin") openRole("admin");
-    else if (location.hash === "#rider") openRole("rider");
-    else applyRole("customer");
-  </script>
-</body>
-</html>
