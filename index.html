@@ -95,7 +95,7 @@
   </div>
 
   <script>
-    const WHATSAPP_NUMBER = "919149858108";
+    const WHATSAPP_NUMBER = "919999999999";
     const ADMIN_PIN = "1234";
     const RIDER_PIN = "5678";
 
@@ -301,111 +301,6 @@
     if (location.hash === "#admin") openRole("admin");
     else if (location.hash === "#rider") openRole("rider");
     else applyRole("customer");
-  </script>
-</body>
-</html>
- +
-        `Total: ₹${total}`
-      );
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank');
-
-      document.getElementById('success-text').innerHTML =
-        `<strong>Order #${String(newOrder.id).slice(-4)} Placed!</strong><br>` +
-        `Total Amount: <strong>₹${total}</strong> (${name})`;
-      document.getElementById('customer-bill-link').href = buildBillUrl(newOrder);
-      document.getElementById('order-success').style.display = 'block';
-
-      cart = [];
-      updateCart();
-      document.getElementById('cust-name').value = '';
-      document.getElementById('cust-phone').value = '';
-      document.getElementById('cust-address').value = '';
-    }
-
-    function addProduct() {
-      const name = document.getElementById('item-name').value.trim();
-      const price = document.getElementById('item-price').value.trim();
-      if (!name || !price) return alert("Name aur Price dono bharein!");
-      products.push({ id: Date.now(), name, price: Number(price) });
-      localStorage.setItem('asc_products', JSON.stringify(products));
-      document.getElementById('item-name').value = '';
-      document.getElementById('item-price').value = '';
-      renderProducts();
-      alert("Item add ho gaya!");
-    }
-
-    function markDelivered(id) {
-      const order = orders.find(o => o.id === id);
-      if (order) order.status = 'Delivered';
-      localStorage.setItem('asc_orders', JSON.stringify(orders));
-      renderOrders();
-    }
-
-    function renderOrders() {
-      const html = orders.length === 0 ? '<p>Abhi koi order nahi hai.</p>' : orders.map(o => `
-        <div class="order-card">
-          <strong>Order #${String(o.id).slice(-4)}</strong> (${o.status})
-          <div class="meta">
-            <b>Customer:</b> ${o.customerName || 'N/A'}<br>
-            <b>Phone:</b> ${o.customerPhone || 'N/A'}<br>
-            <b>Address:</b> ${o.customerAddress || 'N/A'}<br>
-            <b>Items:</b> ${o.items}<br>
-            <b>Total:</b> ₹${o.total}<br>
-            <b>Time:</b> ${o.time || ''}
-          </div>
-          <div class="btn-row">
-            ${o.customerPhone ? `<a class="btn-call" href="tel:${o.customerPhone}">Call Customer</a>` : ''}
-            ${o.customerPhone ? `<a class="btn-wa" href="${buildBillUrl(o)}" target="_blank">Send Bill on WhatsApp</a>` : ''}
-          </div>
-          ${o.status === 'Pending' ? `<button class="btn btn-dark" onclick="markDelivered(${o.id})">Mark Delivered</button>` : ''}
-        </div>
-      `).join('');
-      document.getElementById('admin-orders').innerHTML = html;
-      document.getElementById('rider-orders').innerHTML = html;
-    }
-
-    renderProducts();
-    if (location.hash === '#admin') openRole('admin');
-    else if (location.hash === '#rider') openRole('rider');
-    else applyRole('customer');
-  </script>
-</body>
-</html>
-      renderProducts();
-      alert("Item add ho gaya!");
-    }
-
-    function markDelivered(id) {
-      const order = orders.find(o => o.id === id);
-      if (order) order.status = 'Delivered';
-      localStorage.setItem('asc_orders', JSON.stringify(orders));
-      renderOrders();
-    }
-
-    function renderOrders() {
-      const html = orders.length === 0 ? '<p>Abhi koi order nahi hai.</p>' : orders.map(o => `
-        <div class="order-card">
-          <strong>Order #${String(o.id).slice(-4)}</strong> (${o.status})
-          <div class="meta">
-            <b>Customer:</b> ${o.customerName || 'N/A'}<br>
-            <b>Phone:</b> ${o.customerPhone || 'N/A'}<br>
-            <b>Address:</b> ${o.customerAddress || 'N/A'}<br>
-            <b>Items:</b> ${o.items}<br>
-            <b>Total:</b> ₹${o.total}<br>
-            <b>Time:</b> ${o.time || ''}
-          </div>
-          <div class="btn-row">
-            ${o.customerPhone ? `<a class="btn-call" href="tel:${o.customerPhone}">Call Customer</a>` : ''}
-            ${o.customerPhone ? `<a class="btn-wa" href="${buildBillUrl(o)}" target="_blank">Send Bill on WhatsApp</a>` : ''}
-          </div>
-          ${o.status === 'Pending' ? `<button class="btn btn-dark" onclick="markDelivered(${o.id})">Mark Delivered</button>` : ''}
-        </div>
-      `).join('');
-      document.getElementById('admin-orders').innerHTML = html;
-      document.getElementById('rider-orders').innerHTML = html;
-    }
-
-    renderProducts();
   </script>
 </body>
 </html>
